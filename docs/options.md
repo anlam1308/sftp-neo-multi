@@ -261,8 +261,7 @@ Options whose behaviour needs more than a comment line.
 
 ### `context` and multiple configurations
 
-`context` is a path relative to the workspace root. Files under it belong to
-this configuration and map onto `remotePath`:
+Each `<dir>/.vscode/sftp.json` is discovered in any workspace folder and uses `<dir>` as its local root. The nearest config wins for files under its folder. `context` is a path relative to that config folder (the workspace root for the root config). Files under it belong to this configuration and map onto `remotePath`:
 
 ```json
 { "context": "client/dist", "remotePath": "/static" }

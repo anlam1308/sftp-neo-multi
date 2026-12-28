@@ -1,3 +1,11 @@
+# SFTP Neo Multi
+
+Fork of SFTP Neo by Philip Daoud. This fork adds support for `.vscode/sftp.json` in any folder of a workspace: the nearest config wins for files under its folder, and directories listed in that config's `ignore` are not scanned. Keep the upstream MIT license notice (see `LICENSE`).
+
+Upstream project: [philipdaoud/sftp-neo](https://github.com/philipdaoud/sftp-neo)
+
+---
+
 <p align="center">
   <img src="assets/readme/banner.png" alt="SFTP Neo — edit locally, ship to your server, never leave VS Code" width="100%">
 </p>

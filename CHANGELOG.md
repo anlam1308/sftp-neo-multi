@@ -1,3 +1,10 @@
+## 1.0.0
+
+### Features
+
+* Support `.vscode/sftp.json` in any folder of a workspace. The nearest config wins for files under its folder, `context` resolves relative to the config folder, and configs are discovered/reloaded live.
+* Discovery scans all folders by default; directories listed in the nearest config's `ignore` are pruned.
+
 ## 3.6.1 - 2026-10-30
 
 ### Features
