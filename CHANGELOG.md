@@ -1,3 +1,9 @@
+## 1.0.1
+
+### Fixes
+
+* Remove the extension icon to avoid similarity with an existing Marketplace icon.
+
 ## 1.0.0
 
 ### Features
