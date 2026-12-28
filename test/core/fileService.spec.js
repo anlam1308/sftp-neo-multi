@@ -324,3 +324,12 @@ describe('FileService SSH config IdentitiesOnly', () => {
     expect(configFor({ identitiesOnly: false }).identitiesOnly).toBe(false);
   });
 });
+
+describe('FileService config source path', () => {
+  test('stores the config path used to create the service', () => {
+    const configPath = '/workspace/single/.vscode/sftp.json';
+    const service = new FileService('/workspace/single', '/workspace/single', createConfig(), configPath);
+
+    expect(service.configPath).toBe(configPath);
+  });
+});

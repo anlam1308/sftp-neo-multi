@@ -470,11 +470,18 @@ export default class FileService {
   id: number;
   baseDir: string;
   workspace: string;
+  configPath: string;
 
-  constructor(baseDir: string, workspace: string, config: FileServiceConfig) {
+  constructor(
+    baseDir: string,
+    workspace: string,
+    config: FileServiceConfig,
+    configPath = ''
+  ) {
     this.id = ++id;
     this.workspace = workspace;
     this.baseDir = baseDir;
+    this.configPath = configPath;
     this._config = config;
     if (config.profiles) {
       this._profiles = Object.keys(config.profiles);

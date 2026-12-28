@@ -81,20 +81,20 @@ function updateProgress() {
   );
 }
 
-export function createFileService(config: any, workspace: string) {
+export function createFileService(config: any, workspace: string, configPath = '') {
   if (config.defaultProfile) {
     app.state.profile = config.defaultProfile;
   }
 
   const normalizedBasePath = getBasePath(config.context, workspace);
-  const service = new FileService(normalizedBasePath, workspace, config);
+  const service = new FileService(normalizedBasePath, workspace, config, configPath);
 
   logger.info(`config at ${normalizedBasePath}`, maskConfig(config));
 
-  serviceManager.add(normalizedBasePath, service);
   service.name = config.name;
   service.setConfigValidator(validateConfig);
   service.setWatcherService(watcherService);
+  serviceManager.add(normalizedBasePath, service);
   service.beforeTransfer(task => {
     const { localFsPath, transferType } = task;
     app.sftpBarItem.showMsg(
@@ -147,6 +147,24 @@ export function getFileService(uri: Uri): FileService {
 export function disposeFileService(fileService: FileService) {
   serviceManager.remove(fileService.baseDir);
   fileService.dispose();
+}
+
+function sameFsPath(left: string, right: string) {
+  const normalizedLeft = path.resolve(left);
+  const normalizedRight = path.resolve(right);
+  return process.platform === 'win32'
+    ? normalizedLeft.toLowerCase() === normalizedRight.toLowerCase()
+    : normalizedLeft === normalizedRight;
+}
+
+export function findFileServicesByConfigPath(configPath: string): FileService[] {
+  return getAllFileService().filter(
+    service => service.configPath && sameFsPath(service.configPath, configPath)
+  );
+}
+
+export function disposeFileServicesByConfigPath(configPath: string): void {
+  findFileServicesByConfigPath(configPath).forEach(service => disposeFileService(service));
 }
 
 export function findAllFileService(predictor: (x: FileService) => boolean): FileService[] {
