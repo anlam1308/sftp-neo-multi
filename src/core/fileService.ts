@@ -459,6 +459,7 @@ export default class FileService {
   private _transferSchedulers: TransferScheduler[] = [];
   private _config: FileServiceConfig;
   private _configValidator: ConfigValidator;
+  private _defaultProfile: string | null;
   private _watcherService: WatcherService = {
     create() {
       /* do nothing  */
@@ -483,6 +484,7 @@ export default class FileService {
     this.baseDir = baseDir;
     this.configPath = configPath;
     this._config = config;
+    this._defaultProfile = config.defaultProfile || null;
     if (config.profiles) {
       this._profiles = Object.keys(config.profiles);
     }
@@ -677,16 +679,18 @@ export default class FileService {
     removeRemoteFs(getHostInfo(config));
   }
 
-  getConfig(useProfile = app.state.profile): ServiceConfig {
+  getConfig(useProfile?: string | null): ServiceConfig {
+    const activeProfile =
+      useProfile === undefined ? app.state.profile ?? this._defaultProfile : useProfile;
     let config = this._config;
     const hasProfile =
       config.profiles && Object.keys(config.profiles).length > 0;
-    if (hasProfile && useProfile) {
-      logger.info(`Using profile: ${useProfile}`);
-      const profile = config.profiles![useProfile];
+    if (hasProfile && activeProfile) {
+      logger.info(`Using profile: ${activeProfile}`);
+      const profile = config.profiles![activeProfile];
       if (!profile) {
         throw new Error(
-          `Unkown Profile "${useProfile}".` +
+          `Unkown Profile "${activeProfile}".` +
             ' Please check your profile setting.' +
             ' You can set a profile by running command `SFTP: Set Profile`.'
         );
@@ -700,7 +704,7 @@ export default class FileService {
     if (error) {
       let errorMsg = `Config validation fail: ${error.message}.`;
       // tslint:disable-next-line triple-equals
-      if (hasProfile && app.state.profile == null) {
+      if (hasProfile && !activeProfile) {
         errorMsg += ' You might want to set a profile first.';
       }
       throw new Error(errorMsg);

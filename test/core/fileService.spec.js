@@ -333,3 +333,72 @@ describe('FileService config source path', () => {
     expect(service.configPath).toBe(configPath);
   });
 });
+
+describe('FileService default profile per service', () => {
+  const app = require('../../src/app').default;
+
+  beforeEach(() => {
+    app.state.subscribe(() => {});
+    app.state.profile = null;
+  });
+
+  afterEach(() => {
+    app.state.profile = null;
+  });
+
+  test('uses its own defaultProfile when no global profile is active', () => {
+    const service = new FileService(
+      '/workspace/single',
+      '/workspace/single',
+      createConfig({
+        defaultProfile: 'nestedDefault',
+        profiles: {
+          nestedDefault: { remotePath: '/nested-default' },
+          other: { remotePath: '/other' },
+        },
+      })
+    );
+
+    expect(service.getConfig().remotePath).toBe('/nested-default');
+  });
+
+  test('different services keep different default profiles', () => {
+    const rootService = new FileService(
+      '/workspace',
+      '/workspace',
+      createConfig({
+        defaultProfile: 'rootDefault',
+        profiles: { rootDefault: { remotePath: '/root-default' } },
+      })
+    );
+    const nestedService = new FileService(
+      '/workspace/single',
+      '/workspace/single',
+      createConfig({
+        defaultProfile: 'nestedDefault',
+        profiles: { nestedDefault: { remotePath: '/nested-default' } },
+      })
+    );
+
+    expect(rootService.getConfig().remotePath).toBe('/root-default');
+    expect(nestedService.getConfig().remotePath).toBe('/nested-default');
+  });
+
+  test('a global profile override still wins over service defaults', () => {
+    const service = new FileService(
+      '/workspace',
+      '/workspace',
+      createConfig({
+        defaultProfile: 'rootDefault',
+        profiles: {
+          rootDefault: { remotePath: '/root-default' },
+          selected: { remotePath: '/selected' },
+        },
+      })
+    );
+
+    app.state.profile = 'selected';
+
+    expect(service.getConfig().remotePath).toBe('/selected');
+  });
+});

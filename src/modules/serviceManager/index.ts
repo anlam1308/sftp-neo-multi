@@ -82,10 +82,6 @@ function updateProgress() {
 }
 
 export function createFileService(config: any, workspace: string, configPath = '') {
-  if (config.defaultProfile) {
-    app.state.profile = config.defaultProfile;
-  }
-
   const normalizedBasePath = getBasePath(config.context, workspace);
   const service = new FileService(normalizedBasePath, workspace, config, configPath);
 
