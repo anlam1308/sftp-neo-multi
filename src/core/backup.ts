@@ -226,13 +226,22 @@ export async function backupBeforeDelete(
   return backedUp;
 }
 
+function normalizePathForCompare(fsPath: string) {
+  return fsPath.replace(/\\/g, '/');
+}
+
 async function collectFilesToBackup(
   fs: FileSystem,
   dir: string,
   excludeRoot: string | null,
   acc: string[]
 ): Promise<void> {
-  if (excludeRoot && (dir === excludeRoot || dir.startsWith(`${excludeRoot}/`))) {
+  const normalizedDir = normalizePathForCompare(dir);
+  const normalizedExcludeRoot = excludeRoot ? normalizePathForCompare(excludeRoot) : null;
+  if (
+    normalizedExcludeRoot &&
+    (normalizedDir === normalizedExcludeRoot || normalizedDir.startsWith(`${normalizedExcludeRoot}/`))
+  ) {
     return;
   }
 
@@ -241,7 +250,10 @@ async function collectFilesToBackup(
     if (entry.type === FileType.Directory) {
       await collectFilesToBackup(fs, entry.fspath, excludeRoot, acc);
     } else if (entry.type === FileType.File) {
-      if (excludeRoot && entry.fspath.startsWith(`${excludeRoot}/`)) {
+      if (
+        normalizedExcludeRoot &&
+        normalizePathForCompare(entry.fspath).startsWith(`${normalizedExcludeRoot}/`)
+      ) {
         continue;
       }
       acc.push(entry.fspath);

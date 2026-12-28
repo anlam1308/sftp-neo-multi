@@ -286,8 +286,10 @@ describe('FileService .vscode safeguard', () => {
 });
 
 describe('FileService SSH config IdentitiesOnly', () => {
+  const path = require('path');
   const app = require('../../src/app').default;
   const sshConfigPath = '/fake/ssh_config';
+  const expectedKeyPath = path.resolve('/tmp', '/keys/id_ed25519_lab');
 
   function configFor(overrides = {}) {
     app.fsCache.set(
@@ -313,11 +315,11 @@ describe('FileService SSH config IdentitiesOnly', () => {
     const config = configFor();
     expect(config.host).toBe('example.host.com');
     expect(config.identitiesOnly).toBe(true);
-    expect(config.privateKeyPath).toBe('/keys/id_ed25519_lab');
+    expect(config.privateKeyPath).toBe(expectedKeyPath);
   });
 
   test('fills a null privateKeyPath from IdentityFile', () => {
-    expect(configFor({ privateKeyPath: null }).privateKeyPath).toBe('/keys/id_ed25519_lab');
+    expect(configFor({ privateKeyPath: null }).privateKeyPath).toBe(expectedKeyPath);
   });
 
   test('lets sftp.json override IdentitiesOnly', () => {
