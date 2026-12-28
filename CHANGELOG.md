@@ -1,3 +1,9 @@
+## 1.0.3
+
+### Fixes
+
+* Store the selected profile per config/service, so changing a profile in one nested SFTP config does not affect other configs in the same workspace.
+
 ## 1.0.2
 
 ### Fixes

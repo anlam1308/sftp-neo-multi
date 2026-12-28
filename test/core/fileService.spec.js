@@ -167,12 +167,6 @@ describe('FileService plaintext password warning', () => {
 });
 
 describe('FileService watcher profile override', () => {
-  const app = require('../../src/app').default;
-
-  // AppState invokes its observer on every change and holds only one, so the
-  // tests need something registered before touching the profile.
-  app.state.subscribe(() => {});
-
   function watcherConfigPassedTo(create) {
     return create.mock.calls[create.mock.calls.length - 1][1];
   }
@@ -184,14 +178,6 @@ describe('FileService watcher profile override', () => {
     service.setWatcherService({ create, dispose });
     return { service, create, dispose };
   }
-
-  beforeEach(() => {
-    app.state.profile = null;
-  });
-
-  afterEach(() => {
-    app.state.profile = null;
-  });
 
   test('uses the root watcher config when no profile is active', () => {
     const { create } = serviceWithWatcherService(
@@ -217,12 +203,12 @@ describe('FileService watcher profile override', () => {
       })
     );
 
-    app.state.profile = 'prod';
+    service.setProfile('prod');
     service.reloadWatcher();
 
     expect(watcherConfigPassedTo(create).autoUpload).toBe(false);
 
-    app.state.profile = 'dev';
+    service.setProfile('dev');
     service.reloadWatcher();
 
     expect(watcherConfigPassedTo(create).autoUpload).toBe(true);
@@ -238,7 +224,7 @@ describe('FileService watcher profile override', () => {
       })
     );
 
-    app.state.profile = 'prod';
+    service.setProfile('prod');
     service.reloadWatcher();
 
     expect(watcherConfigPassedTo(create).autoUpload).toBe(true);
@@ -403,7 +389,36 @@ describe('FileService default profile per service', () => {
     expect(nestedService.getConfig().remotePath).toBe('/nested-default');
   });
 
-  test('a global profile override still wins over service defaults', () => {
+  test('switching profile on one service does not affect another service', () => {
+    const portal = new FileService(
+      '/workspace/daicathay_portal',
+      '/workspace/daicathay_portal',
+      createConfig({
+        defaultProfile: 'daicathay_portal',
+        profiles: {
+          daicathay_portal: { remotePath: '/portal-dev' },
+          daicathay_portal_real: { remotePath: '/portal-real' },
+        },
+      })
+    );
+    const api = new FileService(
+      '/workspace/daicathay_api',
+      '/workspace/daicathay_api',
+      createConfig({
+        defaultProfile: '3.1_api',
+        profiles: {
+          '3.1_api': { remotePath: '/api-root' },
+        },
+      })
+    );
+
+    portal.setProfile('daicathay_portal_real');
+
+    expect(portal.getConfig().remotePath).toBe('/portal-real');
+    expect(api.getConfig().remotePath).toBe('/api-root');
+  });
+
+  test('setProfile changes the selected profile for that service', () => {
     const service = new FileService(
       '/workspace',
       '/workspace',
@@ -416,8 +431,9 @@ describe('FileService default profile per service', () => {
       })
     );
 
-    app.state.profile = 'selected';
+    service.setProfile('selected');
 
+    expect(service.getSelectedProfile()).toBe('selected');
     expect(service.getConfig().remotePath).toBe('/selected');
   });
 });

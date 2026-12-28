@@ -3,46 +3,76 @@ import { COMMAND_SET_PROFILE } from '../constants';
 import { showInformationMessage } from '../host';
 import app from '../app';
 import logger from '../logger';
+import { reportError, simplifyPath } from '../helper';
 import { getAllFileService } from '../modules/serviceManager';
 import { checkCommand } from './abstract/createCommand';
+
+interface ProfileQuickPickItem extends vscode.QuickPickItem {
+  value: string | null;
+  service: ReturnType<typeof getAllFileService>[number];
+}
 
 export default checkCommand({
   id: COMMAND_SET_PROFILE,
 
   async handleCommand(definedProfile) {
-    const profiles = getAllFileService().reduce<
-      Array<vscode.QuickPickItem & { value: string | null }>
-    >(
-      (acc, service) => {
-        if (service.getAvailableProfiles().length <= 0) {
-          return acc;
-        }
+    const items: ProfileQuickPickItem[] = [];
 
-        service.getAvailableProfiles().forEach(profile => {
-          acc.push({
-            value: profile,
-            label: app.state.profile === profile ? `${profile} (active)` : profile,
-          });
+    getAllFileService().forEach(service => {
+      const availableProfiles = service.getAvailableProfiles();
+      if (availableProfiles.length <= 0) {
+        return;
+      }
+
+      const serviceLabel = service.name || simplifyPath(service.baseDir);
+      const selectedProfile = service.getSelectedProfile();
+
+      availableProfiles.forEach(profile => {
+        items.push({
+          value: profile,
+          service,
+          label: selectedProfile === profile ? `${profile} (active)` : profile,
+          description: serviceLabel,
         });
-        return acc;
-      },
-      [
-        {
-          value: null,
-          label: 'UNSET',
-        },
-      ]
-    );
+      });
 
-    if (profiles.length <= 1) {
+      items.push({
+        value: null,
+        service,
+        label: 'UNSET',
+        description: `${serviceLabel} (use root config)`,
+      });
+    });
+
+    if (items.length === 0) {
       showInformationMessage('No Available Profile.');
       return;
     }
 
+    const applyProfile = (item: ProfileQuickPickItem) => {
+      item.service.setProfile(item.value);
+      logger.info(
+        `Set profile for ${item.service.name || item.service.baseDir}: ${
+          item.value === null ? 'UNSET' : item.value
+        }`
+      );
+
+      try {
+        item.service.reloadWatcher();
+      } catch (error) {
+        reportError(error, `reload watcher for ${item.service.name || item.service.baseDir}`);
+      }
+
+      if (app.remoteExplorer) {
+        app.remoteExplorer.refresh();
+      }
+      app.state.profile = item.value;
+    };
+
     if (definedProfile !== undefined) {
-      const index = profiles.findIndex(a => a.value === definedProfile);
-      if (index !== -1) {
-        app.state.profile = definedProfile;
+      const item = items.find(entry => entry.value === definedProfile);
+      if (item) {
+        applyProfile(item);
       } else {
         app.state.profile = null;
         logger.warn(`try to set a unknown profile "${definedProfile}"`);
@@ -50,8 +80,13 @@ export default checkCommand({
       return;
     }
 
-    const item = await vscode.window.showQuickPick(profiles, { placeHolder: 'select a profile' });
-    if (item === undefined) return;
-    app.state.profile = item.value;
+    const selectedItem = await vscode.window.showQuickPick(items, {
+      placeHolder: 'select a profile',
+    });
+    if (selectedItem === undefined) {
+      return;
+    }
+
+    applyProfile(selectedItem);
   },
 });

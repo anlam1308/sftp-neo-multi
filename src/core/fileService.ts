@@ -459,7 +459,7 @@ export default class FileService {
   private _transferSchedulers: TransferScheduler[] = [];
   private _config: FileServiceConfig;
   private _configValidator: ConfigValidator;
-  private _defaultProfile: string | null;
+  private _selectedProfile: string | null;
   private _watcherService: WatcherService = {
     create() {
       /* do nothing  */
@@ -487,7 +487,7 @@ export default class FileService {
     this.baseDir = baseDir;
     this.configPath = configPath;
     this._config = config;
-    this._defaultProfile = config.defaultProfile || null;
+    this._selectedProfile = config.defaultProfile || null;
     if (config.profiles) {
       this._profiles = Object.keys(config.profiles);
     }
@@ -531,6 +531,14 @@ export default class FileService {
 
   getAvailableProfiles(): string[] {
     return this._profiles || [];
+  }
+
+  getSelectedProfile(): string | null {
+    return this._selectedProfile;
+  }
+
+  setProfile(profile: string | null) {
+    this._selectedProfile = profile;
   }
 
   getPendingTransferTasks(): TransferTask[] {
@@ -681,8 +689,7 @@ export default class FileService {
   }
 
   getConfig(useProfile?: string | null): ServiceConfig {
-    const activeProfile =
-      useProfile === undefined ? app.state.profile ?? this._defaultProfile : useProfile;
+    const activeProfile = useProfile === undefined ? this._selectedProfile : useProfile;
     let config = this._config;
     const hasProfile =
       config.profiles && Object.keys(config.profiles).length > 0;
