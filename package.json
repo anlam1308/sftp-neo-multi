@@ -2,7 +2,7 @@
 	"name": "sftp-neo-multi",
 	"displayName": "SFTP Neo Multi",
 	"description": "SFTP/FTP sync with .vscode/sftp.json discovered in any workspace folder",
-	"version": "1.0.1",
+	"version": "1.0.2",
 	"publisher": "gianganlam",
 	"author": "Giang An Lam",
 	"engines": {

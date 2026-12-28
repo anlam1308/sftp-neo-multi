@@ -81,9 +81,20 @@ function updateProgress() {
   );
 }
 
-export function createFileService(config: any, workspace: string, configPath = '') {
+export function createFileService(
+  config: any,
+  workspace: string,
+  configPath = '',
+  workspaceRoot = workspace
+) {
   const normalizedBasePath = getBasePath(config.context, workspace);
-  const service = new FileService(normalizedBasePath, workspace, config, configPath);
+  const service = new FileService(
+    normalizedBasePath,
+    workspace,
+    config,
+    configPath,
+    workspaceRoot
+  );
 
   logger.info(`config at ${normalizedBasePath}`, maskConfig(config));
 

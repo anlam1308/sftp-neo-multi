@@ -10,6 +10,7 @@ const configPath = path.join(
   'sftp.json'
 );
 const configDir = path.join(path.sep, 'work', 'project', 'single');
+const workspaceRoot = path.join(path.sep, 'work', 'project');
 const firstConfig = { host: 'h1', username: 'u', remotePath: '/' };
 const secondConfig = { host: 'h2', username: 'u', remotePath: '/two' };
 
@@ -30,7 +31,25 @@ describe('loadConfigFile', () => {
 
     await expect(loadConfigFile(configPath, deps)).resolves.toBe(true);
 
-    expect(deps.createFileService).toHaveBeenCalledWith(firstConfig, configDir, configPath);
+    expect(deps.createFileService).toHaveBeenCalledWith(
+      firstConfig,
+      configDir,
+      configPath,
+      configDir
+    );
+  });
+
+  test('passes the workspace root separately for host-key scoping', async () => {
+    const deps = createDeps();
+
+    await expect(loadConfigFile(configPath, deps, workspaceRoot)).resolves.toBe(true);
+
+    expect(deps.createFileService).toHaveBeenCalledWith(
+      firstConfig,
+      configDir,
+      configPath,
+      workspaceRoot
+    );
   });
 
   test('disposes existing services only after a valid read', async () => {
@@ -42,7 +61,12 @@ describe('loadConfigFile', () => {
     await loadConfigFile(configPath, deps);
 
     expect(deps.disposeService).toHaveBeenCalledWith(oldService);
-    expect(deps.createFileService).toHaveBeenCalledWith(firstConfig, configDir, configPath);
+    expect(deps.createFileService).toHaveBeenCalledWith(
+      firstConfig,
+      configDir,
+      configPath,
+      configDir
+    );
   });
 
   test('preserves existing services when reading or parsing fails', async () => {

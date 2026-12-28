@@ -1,3 +1,9 @@
+## 1.0.2
+
+### Fixes
+
+* Scope SSH host-key checks to the workspace root for nested configs, so uploads from nested folders do not wait for a separate host-key confirmation.
+
 ## 1.0.1
 
 ### Fixes

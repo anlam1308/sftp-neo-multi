@@ -471,16 +471,19 @@ export default class FileService {
   id: number;
   baseDir: string;
   workspace: string;
+  workspaceRoot: string;
   configPath: string;
 
   constructor(
     baseDir: string,
     workspace: string,
     config: FileServiceConfig,
-    configPath = ''
+    configPath = '',
+    workspaceRoot = workspace
   ) {
     this.id = ++id;
     this.workspace = workspace;
+    this.workspaceRoot = workspaceRoot;
     this.baseDir = baseDir;
     this.configPath = configPath;
     this._config = config;
@@ -652,11 +655,9 @@ export default class FileService {
       hostInfo.password = (await getCredential(hostInfo.host, hostInfo.username, 'password')) || undefined;
     }
 
-    // Tag the connection with the workspace so host-key verification can scope
-    // known-host entries per workspace. This allows multiple projects on the same
-    // dev server (same IP:port) to have independent host keys without sharing a
-    // single global entry.
-    hostInfo.workspace = this.workspace;
+    // Tag the connection with the workspace root so host-key verification can
+    // scope known-host entries per workspace, not per nested sftp config.
+    hostInfo.workspace = this.workspaceRoot;
 
     // Load saved passphrase from Secret Storage whenever there is no usable
     // plaintext value — omitted, null, empty, or a sentinel.

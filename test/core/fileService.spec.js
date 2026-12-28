@@ -334,6 +334,23 @@ describe('FileService config source path', () => {
 
     expect(service.configPath).toBe(configPath);
   });
+
+  test('scopes host keys to the workspace root, not the nested config folder', async () => {
+    const configPath = '/workspace/single/.vscode/sftp.json';
+    const service = new FileService(
+      '/workspace/single',
+      '/workspace/single',
+      createConfig(),
+      configPath,
+      '/workspace'
+    );
+
+    await service.getRemoteFileSystem(service.getConfig());
+
+    expect(createRemoteIfNoneExist).toHaveBeenLastCalledWith(
+      expect.objectContaining({ workspace: '/workspace' })
+    );
+  });
 });
 
 describe('FileService default profile per service', () => {

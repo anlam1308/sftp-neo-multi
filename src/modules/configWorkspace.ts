@@ -30,6 +30,11 @@ function getWorkspaceRoots(): string[] {
   return (getWorkspaceFolders() || []).map(folder => folder.uri.fsPath);
 }
 
+function getConfigWorkspaceRoot(configPath: string): string {
+  const folder = vscode.workspace.getWorkspaceFolder(vscode.Uri.file(configPath));
+  return folder ? folder.uri.fsPath : path.dirname(path.dirname(configPath));
+}
+
 function discoverActiveConfigPaths(): string[] {
   const result = discoverSftpConfigFilesInRoots(getWorkspaceRoots());
   result.errors.forEach(item => {
@@ -50,7 +55,8 @@ export async function reconcileWorkspaceConfigs(
     disposeConfigPath: configPath => {
       findFileServicesByConfigPath(configPath).forEach(service => disposeFileService(service));
     },
-    loadConfigPath: configPath => loadConfigFile(configPath, loaderDeps),
+    loadConfigPath: configPath =>
+      loadConfigFile(configPath, loaderDeps, getConfigWorkspaceRoot(configPath)),
   });
 
   if (app.remoteExplorer) {
