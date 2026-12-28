@@ -11,13 +11,8 @@ import {
   onWillSaveTextDocument,
   showConfirmMessage,
 } from '../host';
-import { readConfigsFromFile } from './config';
-import {
-  createFileService,
-  getFileService,
-  findAllFileService,
-  disposeFileService,
-} from './serviceManager';
+import { getFileService } from './serviceManager';
+import { scheduleConfigReconcile } from './configWorkspace';
 import { reportError, isValidFile, isConfigFile, isInWorkspace } from '../helper';
 import { downloadFile, renameRemote, upload, uploadFile } from '../fileHandlers';
 import {
@@ -30,28 +25,6 @@ let workspaceWatcher: vscode.Disposable;
 let willRenameWatcher: vscode.Disposable;
 let didRenameWatcher: vscode.Disposable;
 let willSaveWatcher: vscode.Disposable;
-
-async function handleConfigSave(uri: vscode.Uri) {
-  const workspaceFolder = vscode.workspace.getWorkspaceFolder(uri);
-  if (!workspaceFolder) {
-    return;
-  }
-
-  const workspacePath = workspaceFolder.uri.fsPath;
-
-  // dispose old service
-  findAllFileService(service => service.workspace === workspacePath).forEach(disposeFileService);
-
-  // create new service
-  try {
-    const configs = await readConfigsFromFile(uri.fsPath);
-    configs.forEach(config => createFileService(config, workspacePath));
-  } catch (error) {
-    reportError(error);
-  } finally {
-    app.remoteExplorer.refresh();
-  }
-}
 
 async function handleFileSave(uri: vscode.Uri) {
   const fileService = getFileService(uri);
@@ -278,7 +251,7 @@ function init() {
 
   watchWorkspace({
     onDidSaveFile: handleFileSave,
-    onDidSaveSftpConfig: handleConfigSave,
+    onDidSaveSftpConfig: uri => scheduleConfigReconcile(uri.fsPath),
   });
 
   willSaveWatcher = onWillSaveTextDocument(e => suppressWatcherForSave(e.document));

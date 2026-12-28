@@ -6,8 +6,12 @@ import app from './app';
 import initCommands from './initCommands';
 import { reportError } from './helper';
 import fileActivityMonitor from './modules/fileActivityMonitor';
-import { tryLoadConfigs } from './modules/config';
-import { getAllFileService, createFileService, disposeFileService } from './modules/serviceManager';
+import {
+  reconcileWorkspaceConfigs,
+  initConfigWatchers,
+  disposeConfigWatchers,
+} from './modules/configWorkspace';
+import { getAllFileService, disposeFileService } from './modules/serviceManager';
 import { getWorkspaceFolders, setContextValue } from './host';
 import RemoteExplorer from './modules/remoteExplorer';
 import { initSecrets } from './modules/secrets';
@@ -19,18 +23,9 @@ import {
   COMMAND_TRANSFER_QUEUE_CLEAR,
 } from './constants';
 
-async function setupWorkspaceFolder(dir) {
-  const configs = await tryLoadConfigs(dir);
-  configs.forEach(config => {
-    createFileService(config, dir);
-  });
-}
-
-function setup(workspaceFolders: readonly vscode.WorkspaceFolder[]) {
+function setup() {
   fileActivityMonitor.init();
-  const pendingInits = workspaceFolders.map(folder => setupWorkspaceFolder(folder.uri.fsPath));
-
-  return Promise.all(pendingInits);
+  return reconcileWorkspaceConfigs();
 }
 
 // this method is called when your extension is activated
@@ -74,9 +69,10 @@ export async function activate(context: vscode.ExtensionContext) {
     });
   });
   try {
-    await setup(workspaceFolders);
+    await setup();
     setContextValue('hasConfig', getAllFileService().length > 0);
     app.remoteExplorer = new RemoteExplorer(context);
+    initConfigWatchers(context);
 
     context.subscriptions.push(
       vscode.window.registerTreeDataProvider('transferQueue', transferQueueProvider)
@@ -122,6 +118,7 @@ export async function activate(context: vscode.ExtensionContext) {
 }
 
 export function deactivate() {
+  disposeConfigWatchers();
   fileActivityMonitor.destory();
   getAllFileService().forEach(disposeFileService);
 }

@@ -97,7 +97,7 @@ export function discoverSftpConfigFiles(workspaceDir: string): ConfigDiscoveryRe
   const visitedRealDirs = new Set<string>();
 
   const walk = (dir: string, activeEntries: IgnoreEntry[]) => {
-    let realDir = path.resolve(dir);
+    let realDir: string;
     try {
       realDir = fs.realpathSync(dir);
     } catch (error) {
