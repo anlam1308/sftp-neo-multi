@@ -1,3 +1,9 @@
+## 1.0.4
+
+### Features
+
+* Remote Explorer root folder labels now use the active profile key, falling back to the config name when no profile is selected.
+
 ## 1.0.3
 
 ### Fixes

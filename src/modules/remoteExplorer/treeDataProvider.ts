@@ -17,6 +17,7 @@ import {
 import { getAllFileService } from '../serviceManager';
 import { getExtensionSetting } from '../ext';
 import { isRemotePathAtOrUnder } from '../../helper';
+import { getExplorerRootLabel } from './rootLabel';
 
 type Id = number;
 
@@ -62,6 +63,15 @@ function dirFirstSort(fileA: ExplorerItem, fileB: ExplorerItem) {
   }
 
   return fileA.isDirectory ? -1 : 1;
+}
+
+function getRootLabel(root: ExplorerRoot) {
+  return getExplorerRootLabel({
+    selectedProfile: root.explorerContext.fileService.getSelectedProfile(),
+    configName: root.explorerContext.config.name,
+    serviceName: root.explorerContext.fileService.name,
+    fallback: upath.basename(root.resource.fsPath),
+  });
 }
 
 export default class RemoteTreeData
@@ -188,7 +198,7 @@ export default class RemoteTreeData
     const isRoot = (item as ExplorerRoot).explorerContext !== undefined;
     let customLabel;
     if (isRoot) {
-      customLabel = (item as ExplorerRoot).explorerContext.fileService.name;
+      customLabel = getRootLabel(item as ExplorerRoot);
     }
     if (!customLabel) {
       customLabel = upath.basename(item.resource.fsPath);
@@ -369,7 +379,12 @@ export default class RemoteTreeData
       this._rootsMap!.set(id, item);
       this._map.set(item.resource.uri.query, item);
     });
-    this._roots.sort((a,b) => a.explorerContext.config.remoteExplorer.order - b.explorerContext.config.remoteExplorer.order || a.explorerContext.fileService.name.localeCompare(b.explorerContext.fileService.name));
+    this._roots.sort(
+      (a, b) =>
+        a.explorerContext.config.remoteExplorer.order -
+          b.explorerContext.config.remoteExplorer.order ||
+        getRootLabel(a).localeCompare(getRootLabel(b))
+    );
     return this._roots;
   }
 }
