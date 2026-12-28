@@ -3,8 +3,8 @@
 	"displayName": "SFTP Neo Multi",
 	"description": "SFTP/FTP sync with .vscode/sftp.json discovered in any workspace folder",
 	"version": "1.0.0",
-	"publisher": "local",
-	"author": "Philip Daoud <philipdaoud@gmail.com> (https://github.com/PhilipDaoud)",
+	"publisher": "gianganlam",
+	"author": "Giang An Lam",
 	"engines": {
 		"vscode": "^1.90.0"
 	},
